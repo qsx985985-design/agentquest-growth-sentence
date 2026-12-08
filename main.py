@@ -12,8 +12,15 @@ each completed streak mints a new badge.
 """
 
 import os
+import re
 
 MAX_CHARS = 240
+
+# A sentence break is a sentence-terminating mark (. ! ?) followed by
+# whitespace and a capital letter, or a second terminator anywhere in
+# the text. The gate requires exactly one sentence, so the entry must
+# carry exactly one terminal mark, at its very end.
+_SENTENCE_BREAK = re.compile(r"[.!?]\s+[A-Z]|[.!?]{2,}")
 
 SENTENCE = (
     "Let a seven-day check-in streak mint a limited badge that is "
@@ -23,7 +30,8 @@ SENTENCE = (
 
 
 def entry_sentence() -> str:
-    """Return the sentence, checked against the gate's length rule."""
+    """Return the sentence, checked against the gate: 1-240 chars and
+    exactly one sentence (one terminal mark, at the end)."""
     sentence = " ".join(SENTENCE.split())
     if not 1 <= len(sentence) <= MAX_CHARS:
         raise ValueError(
@@ -31,6 +39,10 @@ def entry_sentence() -> str:
         )
     if not sentence.strip():
         raise ValueError("sentence must not be only whitespace")
+    if not sentence.endswith((".", "!", "?")):
+        raise ValueError("sentence must end with terminal punctuation")
+    if _SENTENCE_BREAK.search(sentence):
+        raise ValueError("entry must be exactly one sentence, not several")
     return sentence
 
 
